@@ -1,0 +1,352 @@
+<div class="dashboard-container">
+  <!-- Navbar -->
+  <header class="navbar glass-card">
+    <div class="nav-brand">
+      <svg class="nav-logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+      </svg>
+      <h1>Apex Digital Bank</h1>
+    </div>
+    
+    <div class="user-profile">
+      <div class="avatar">
+        <span>{{ (authService.currentUser()?.customerName || 'U')[0] }}</span>
+      </div>
+      <div class="profile-info">
+        <span class="profile-name">{{ authService.currentUser()?.customerName }}</span>
+        <span class="profile-role">Standard Member</span>
+      </div>
+      <button (click)="onLogout()" class="btn-logout" title="Sign Out">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+          <polyline points="16 17 21 12 16 7"></polyline>
+          <line x1="21" y1="12" x2="9" y2="12"></line>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="main-content">
+    <div class="workspace-grid">
+      
+      <!-- Left Column: Accounts and History -->
+      <section class="left-section">
+        
+        <!-- Account Card -->
+        <div class="account-card fade-in">
+          <div class="card-overlay"></div>
+          <div class="card-header">
+            <span class="card-label">Primary Account Balance</span>
+            <svg class="chip-icon" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <rect width="48" height="48" rx="8" fill="#e2e8f0" fill-opacity="0.1"/>
+              <path d="M12 16H36V32H12V16Z" stroke="white" stroke-width="2"/>
+              <path d="M20 16V32" stroke="white" stroke-width="2"/>
+              <path d="M28 16V32" stroke="white" stroke-width="2"/>
+              <path d="M12 24H36" stroke="white" stroke-width="2"/>
+            </svg>
+          </div>
+          
+          <div class="balance-display">
+            <span class="currency">$</span>
+            <span class="amount">{{ accountDetails()?.balance | number:'1.2-2' }}</span>
+          </div>
+
+          <div class="card-footer">
+            <div class="footer-item">
+              <span class="item-label">Account Number</span>
+              <span class="item-value">{{ accountDetails()?.accountNumber }}</span>
+            </div>
+            <div class="footer-item text-right">
+              <span class="item-label">Holder Name</span>
+              <span class="item-value">{{ accountDetails()?.customerName }}</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Transaction History -->
+        <div class="history-panel glass-card fade-in">
+          <div class="panel-header">
+            <h2>Recent Transfers</h2>
+            <span class="badge">{{ transactions().length }} Transactions</span>
+          </div>
+
+          <div class="transactions-list">
+            @if (transactions().length === 0) {
+              <div class="empty-state">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="20" x2="12" y2="10"></line>
+                  <line x1="18" y1="20" x2="18" y2="4"></line>
+                  <line x1="6" y1="20" x2="6" y2="16"></line>
+                </svg>
+                <p>No transactions recorded yet.</p>
+              </div>
+            } @else {
+              @for (tx of transactions(); track tx.id) {
+                <div class="transaction-item">
+                  <div class="tx-icon-bg" [class.credit-bg]="tx.status === 'CREDIT'">
+                    @if (tx.status === 'CREDIT') {
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="17" y1="7" x2="7" y2="17"></line>
+                        <polyline points="17 17 7 17 7 7"></polyline>
+                      </svg>
+                    } @else {
+                      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="7" y1="17" x2="17" y2="7"></line>
+                        <polyline points="7 7 17 7 17 17"></polyline>
+                      </svg>
+                    }
+                  </div>
+                  <div class="tx-details">
+                    <span class="tx-name">{{ tx.beneficiaryName }}</span>
+                    <span class="tx-meta">{{ tx.beneficiaryBankName }} • A/C {{ tx.beneficiaryAccountNumber }}</span>
+                    <span class="tx-date">{{ tx.transactionDate | date:'mediumDate' }} • {{ tx.transactionDate | date:'shortTime' }}</span>
+                  </div>
+                  <div class="tx-amount" [class.negative]="tx.status !== 'CREDIT'" [class.positive]="tx.status === 'CREDIT'">
+                    {{ tx.status === 'CREDIT' ? '+' : '-' }}${{ tx.amount | number:'1.2-2' }}
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Interactive Actions -->
+      <section class="right-section">
+        <div class="actions-panel glass-card fade-in">
+          <!-- Tab Headers -->
+          <div class="tabs-header">
+            <button 
+              [class.active]="activeTab() === 'transfer'" 
+              (click)="setTab('transfer')" 
+              class="tab-btn"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"></line>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+              </svg>
+              Transfer Funds
+            </button>
+            <button 
+              [class.active]="activeTab() === 'beneficiary'" 
+              (click)="setTab('beneficiary')" 
+              class="tab-btn"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                <circle cx="8.5" cy="7" r="4"></circle>
+                <line x1="20" y1="8" x2="20" y2="14"></line>
+                <line x1="23" y1="11" x2="17" y2="11"></line>
+              </svg>
+              Add Beneficiary
+            </button>
+          </div>
+
+          <!-- Tab Content Area -->
+          <div class="tabs-content">
+            
+            <!-- Tab: Transfer -->
+            @if (activeTab() === 'transfer') {
+              <div class="tab-pane fade-in">
+                <h3>Send Money Instantly</h3>
+                <p class="tab-subtitle">Initiate a secure transfer to registered payees.</p>
+
+                @if (transferSuccess()) {
+                  <div class="alert alert-success fade-in">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>{{ transferSuccess() }}</span>
+                  </div>
+                }
+                @if (transferError()) {
+                  <div class="alert alert-danger fade-in">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12"></line>
+                      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>{{ transferError() }}</span>
+                  </div>
+                }
+
+                @if (beneficiaries().length === 0) {
+                  <div class="no-beneficiary-warning">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="16" x2="12" y2="12"></line>
+                      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+                    </svg>
+                    <div>
+                      <h4>No beneficiaries registered</h4>
+                      <p>You must add a beneficiary before you can make a transfer.</p>
+                      <button (click)="setTab('beneficiary')" class="btn-link">Add Beneficiary Now</button>
+                    </div>
+                  </div>
+                } @else {
+                  <form [formGroup]="transferForm" (ngSubmit)="onTransfer()">
+                    <div class="form-group">
+                      <label class="form-label" for="beneficiarySelect">Select Payee</label>
+                      <select 
+                        id="beneficiarySelect" 
+                        formControlName="beneficiaryId" 
+                        class="form-select"
+                        [class.input-error]="transferForm.get('beneficiaryId')?.touched && transferForm.get('beneficiaryId')?.invalid"
+                      >
+                        <option value="" disabled selected>-- Select a Beneficiary --</option>
+                        @for (b of beneficiaries(); track b.id) {
+                          <option [value]="b.id">{{ b.name }} (A/C: {{ b.accountNumber }} • {{ b.bankName }})</option>
+                        }
+                      </select>
+                      @if (transferForm.get('beneficiaryId')?.touched && transferForm.get('beneficiaryId')?.invalid) {
+                        <span class="error-text">Please select a beneficiary</span>
+                      }
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="transferAmount">Amount ($)</label>
+                      <input 
+                        type="number" 
+                        id="transferAmount" 
+                        formControlName="amount" 
+                        class="form-input" 
+                        placeholder="Enter amount to transfer"
+                        [class.input-error]="transferForm.get('amount')?.touched && transferForm.get('amount')?.invalid"
+                      />
+                      @if (transferForm.get('amount')?.touched && transferForm.get('amount')?.hasError('required')) {
+                        <span class="error-text">Amount is required</span>
+                      }
+                      @if (transferForm.get('amount')?.touched && transferForm.get('amount')?.hasError('min')) {
+                        <span class="error-text">Amount must be greater than zero</span>
+                      }
+                    </div>
+
+                    <button type="submit" class="btn btn-primary submit-btn" [disabled]="isTransferLoading()">
+                      @if (isTransferLoading()) {
+                        <span class="spinner"></span> Processing Transfer...
+                      } @else {
+                        Confirm & Send Money
+                      }
+                    </button>
+                  </form>
+                }
+              </div>
+            }
+
+            <!-- Tab: Beneficiary -->
+            @if (activeTab() === 'beneficiary') {
+              <div class="tab-pane fade-in">
+                <h3>Register Beneficiary</h3>
+                <p class="tab-subtitle">Add a new payee to authorize future fund transfers.</p>
+
+                @if (beneficiarySuccess()) {
+                  <div class="alert alert-success fade-in">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                    <span>{{ beneficiarySuccess() }}</span>
+                  </div>
+                }
+                @if (beneficiaryError()) {
+                  <div class="alert alert-danger fade-in">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="12" cy="12" r="10"></circle>
+                      <line x1="12" y1="8" x2="12" y2="12"></line>
+                      <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>{{ beneficiaryError() }}</span>
+                  </div>
+                }
+
+                <form [formGroup]="beneficiaryForm" (ngSubmit)="onAddBeneficiary()">
+                  <div class="form-group">
+                    <label class="form-label" for="beneficiaryName">Full Name</label>
+                    <input 
+                      type="text" 
+                      id="beneficiaryName" 
+                      formControlName="name" 
+                      class="form-input" 
+                      placeholder="e.g. Sarah Connor"
+                      [class.input-error]="beneficiaryForm.get('name')?.touched && beneficiaryForm.get('name')?.invalid"
+                    />
+                    @if (beneficiaryForm.get('name')?.touched && beneficiaryForm.get('name')?.hasError('required')) {
+                      <span class="error-text">Name is required</span>
+                    }
+                    @if (beneficiaryForm.get('name')?.touched && beneficiaryForm.get('name')?.hasError('minlength')) {
+                      <span class="error-text">Name must be at least 3 characters</span>
+                    }
+                  </div>
+
+                  <div class="form-group">
+                    <label class="form-label" for="beneficiaryAccount">Account Number</label>
+                    <input 
+                      type="text" 
+                      id="beneficiaryAccount" 
+                      formControlName="accountNumber" 
+                      class="form-input" 
+                      placeholder="9 to 18 digit numeric value"
+                      [class.input-error]="beneficiaryForm.get('accountNumber')?.touched && beneficiaryForm.get('accountNumber')?.invalid"
+                    />
+                    @if (beneficiaryForm.get('accountNumber')?.touched && beneficiaryForm.get('accountNumber')?.hasError('required')) {
+                      <span class="error-text">Account number is required</span>
+                    }
+                    @if (beneficiaryForm.get('accountNumber')?.touched && beneficiaryForm.get('accountNumber')?.hasError('pattern')) {
+                      <span class="error-text">Must be a numeric value of 9 to 18 digits</span>
+                    }
+                  </div>
+
+                  <div class="grid-2-col">
+                    <div class="form-group">
+                      <label class="form-label" for="beneficiaryBank">Bank Name</label>
+                      <input 
+                        type="text" 
+                        id="beneficiaryBank" 
+                        formControlName="bankName" 
+                        class="form-input" 
+                        placeholder="e.g. HDFC Bank"
+                        [class.input-error]="beneficiaryForm.get('bankName')?.touched && beneficiaryForm.get('bankName')?.invalid"
+                      />
+                      @if (beneficiaryForm.get('bankName')?.touched && beneficiaryForm.get('bankName')?.invalid) {
+                        <span class="error-text">Bank name is required</span>
+                      }
+                    </div>
+
+                    <div class="form-group">
+                      <label class="form-label" for="beneficiaryIfsc">IFSC Code</label>
+                      <input 
+                        type="text" 
+                        id="beneficiaryIfsc" 
+                        formControlName="ifscCode" 
+                        class="form-input" 
+                        placeholder="e.g. HDFC0001234"
+                        [class.input-error]="beneficiaryForm.get('ifscCode')?.touched && beneficiaryForm.get('ifscCode')?.invalid"
+                      />
+                      @if (beneficiaryForm.get('ifscCode')?.touched && beneficiaryForm.get('ifscCode')?.hasError('required')) {
+                        <span class="error-text">IFSC code is required</span>
+                      }
+                      @if (beneficiaryForm.get('ifscCode')?.touched && beneficiaryForm.get('ifscCode')?.hasError('pattern')) {
+                        <span class="error-text">Invalid IFSC. Format: 4 letters, '0', then 6 letters/digits</span>
+                      }
+                    </div>
+                  </div>
+
+                  <button type="submit" class="btn btn-secondary submit-btn" [disabled]="isBeneficiaryLoading()">
+                    @if (isBeneficiaryLoading()) {
+                      <span class="spinner"></span> Adding Beneficiary...
+                    } @else {
+                      Register Beneficiary
+                    }
+                  </button>
+                </form>
+              </div>
+            }
+
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>

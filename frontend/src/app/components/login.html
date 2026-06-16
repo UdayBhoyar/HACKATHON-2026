@@ -1,0 +1,94 @@
+<div class="login-container">
+  <div class="glow-bg"></div>
+  <div class="login-card glass-card fade-in">
+    <div class="brand">
+      <div class="logo">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+          <polyline points="9 22 9 12 15 12 15 22"></polyline>
+        </svg>
+      </div>
+      <h2>Apex Digital Bank</h2>
+      <p>Secure Client Gateway</p>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert alert-danger fade-in">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <line x1="12" y1="8" x2="12" y2="12"></line>
+          <line x1="12" y1="16" x2="12.01" y2="16"></line>
+        </svg>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+
+    <form [formGroup]="loginForm" (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="form-label" for="customerId">Customer Login ID</label>
+        <input 
+          type="text" 
+          id="customerId" 
+          formControlName="customerId" 
+          class="form-input" 
+          placeholder="e.g. cust101"
+          autocomplete="username"
+          [class.input-error]="loginForm.get('customerId')?.touched && loginForm.get('customerId')?.invalid"
+        />
+        @if (loginForm.get('customerId')?.touched && loginForm.get('customerId')?.hasError('required')) {
+          <span class="error-text">Customer ID is required</span>
+        }
+        @if (loginForm.get('customerId')?.touched && loginForm.get('customerId')?.hasError('minlength')) {
+          <span class="error-text">Must be at least 3 characters</span>
+        }
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="password">Password</label>
+        <div class="password-input-wrapper">
+          <input 
+            [type]="showPassword() ? 'text' : 'password'" 
+            id="password" 
+            formControlName="password" 
+            class="form-input" 
+            placeholder="••••••••"
+            autocomplete="current-password"
+            [class.input-error]="loginForm.get('password')?.touched && loginForm.get('password')?.invalid"
+          />
+          <button type="button" class="btn-toggle-password" (click)="showPassword.set(!showPassword())" aria-label="Toggle Password Visibility">
+            @if (showPassword()) {
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon">
+                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                <line x1="1" y1="1" x2="23" y2="23"></line>
+              </svg>
+            } @else {
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="eye-icon">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                <circle cx="12" cy="12" r="3"></circle>
+              </svg>
+            }
+          </button>
+        </div>
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('required')) {
+          <span class="error-text">Password is required</span>
+        }
+        @if (loginForm.get('password')?.touched && loginForm.get('password')?.hasError('minlength')) {
+          <span class="error-text">Must be at least 6 characters</span>
+        }
+      </div>
+
+      <button type="submit" class="btn btn-primary submit-btn" [disabled]="isLoading()">
+        @if (isLoading()) {
+          <span class="spinner"></span>
+          Authenticating...
+        } @else {
+          Access Account
+        }
+      </button>
+    </form>
+
+    <div class="footer-note">
+      <p>Authorized access only. All sessions are logged and monitored.</p>
+    </div>
+  </div>
+</div>
